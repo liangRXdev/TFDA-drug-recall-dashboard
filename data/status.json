@@ -1,20 +1,20 @@
 {
-  "fetched_at": "2026-12-22T01:57:23+00:00",
-  "record_count": 1718,
-  "latest_announcement": "2026-11-17",
+  "fetched_at": "2026-12-23T00:09:21+00:00",
+  "record_count": 1721,
+  "latest_announcement": "2026-12-08",
   "source": "政府資料開放平臺 - 藥品回收資料集 (dataset 6947)",
   "url": "https://data.fda.gov.tw/data/opendata/export/34/json",
   "grade_distribution": {
-    "第二級": 782,
+    "第二級": 785,
     "2": 708,
-    "1": 53,
-    "第三級": 2,
-    "二": 2,
-    "疑似第一級": 1,
-    "第2級": 2,
     "None": 153,
     "第一級": 3,
+    "1": 53,
     "3": 11,
-    "-": 1
+    "第三級": 2,
+    "二": 2,
+    "-": 1,
+    "疑似第一級": 1,
+    "第2級": 2
   }
 }
