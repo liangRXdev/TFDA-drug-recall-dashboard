@@ -454,7 +454,7 @@ const SUPPLEMENT_URL = 'data/supplement.json';
 // 而無任何提示（review M2）。3 天容得下週末關機一次，再久就示警——寧可誤報
 const SUPPLEMENT_STALE_DAYS = 3;
 const SUPPLEMENT_LIST_URL = 'https://consumer.fda.gov.tw/GMP/Product.aspx?nodeID=420';
-const SUPPLEMENT_LINK_PREFIX = 'https://consumer.fda.gov.tw/GMP/ProductDetail.aspx?nodeID=420&id=';
+const SUPPLEMENT_LINK_PREFIX = 'https://consumer.fda.gov.tw/GMP/productContent.aspx?id=';
 
 // 去重鍵：文號 + 產品（去除所有空白）。與 supplement_scraper.py 的 merge_key 同義；
 // 兩邊若要改必須一起改，否則同一則公告會重複出現。

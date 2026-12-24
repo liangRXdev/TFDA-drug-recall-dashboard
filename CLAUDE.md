@@ -65,6 +65,9 @@ proxy——除非哪天封鎖政策變了。
 - 前端載入時**再去重一次**不是多餘：`supplement.json` 可能產生於 opendata 補上之前
 - 詳情頁欄位與 opendata schema 一對一（`日期` 對應公告頁的**發布日期**，非發文日期）；
   已用 id=1832 逐字比對過既有記錄，連 `批號` 的「，共N批藥品。」尾綴都相同
+- 詳情頁網址格式同時寫在 `supplement_scraper.py` 的 `DETAIL_URL`／`extract_detail_ids()` 與前端
+  `SUPPLEMENT_LINK_PREFIX`，官網改版時**兩邊一起改**（2026-12-24 改版過一次）
+- `TFDA-drug-recall-alert`（GAS Email bot）也讀 `supplement.json`，改檔名或 schema 前先看那邊
 - **退場**：每次執行重算「opendata 尚未收錄的筆」，上游補上後 records 自動歸零，
   整套（`supplement_scraper.py`／`update_supplement.py`／前端 SUP 區塊／排程）可直接刪除
 
@@ -89,7 +92,7 @@ Windows 會**替每個 git 子行程另開一個視窗**，等於閃窗沒消掉
 - **cache 刪除只限 `recall-` 前綴**（`CACHE_PREFIX`）。origin 與你其他 GH Pages 專案共用，全刪會誤傷別的應用
 - **離線且無快取回 503，不可回 `[]`**——空陣列會偽裝成「查無回收」，在病安場景是危險的假陰性
 - 前端載入前驗 `r.ok` + `Array.isArray`
-- **改 shell 或 CDN → 升 `VERSION`**（目前 `v8`）
+- **改 shell 或 CDN → 升 `VERSION`**（目前 `v9`）
 - `data/supplement.json` 與 `data.json` 同走 `handleData`（network-first、離線無快取回 503）
 
 ## 前端

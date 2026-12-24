@@ -29,7 +29,7 @@
 
 - [ ] 正常載入：琥珀色橫幅說明「表中 N 筆較新公告由官方公告頁補抓」，表格最上方 N 列帶「公告頁補抓」徽章
 - [ ] 導覽列總筆數 = `data.json` 筆數 + 補抓筆數；分級 pill 亦已計入補抓筆
-- [ ] 徽章連結指向 `consumer.fda.gov.tw/GMP/ProductDetail.aspx?...`，於新分頁開啟
+- [ ] 徽章連結指向 `consumer.fda.gov.tw/GMP/productContent.aspx?...`，於新分頁開啟
 - [ ] **補抓檔缺失**：暫時移走 `data/supplement.json` 重載 → **紅色**警示「無法載入公告頁補抓資料…切勿據此判定『無新回收』」，且**主資料仍正常渲染**（不得因補抓失敗而阻斷）
 - [ ] **補抓檔過期**：把 `generated_at` 改成 4 天前（門檻 `SUPPLEMENT_STALE_DAYS` = 3）→ 紅色警示「已 N 天未更新」；分頁開著不重整，切走再切回（觸發 `checkForDataUpdate`）也要轉紅
 - [ ] **`generated_at` 損壞**：改成非日期字串 → 一樣顯示紅色警示（fail-closed，不可靜默放行）

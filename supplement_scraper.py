@@ -38,7 +38,9 @@ from html import unescape
 import requests
 
 LIST_URL = "https://consumer.fda.gov.tw/GMP/Product.aspx?nodeID=420"
-DETAIL_URL = "https://consumer.fda.gov.tw/GMP/ProductDetail.aspx?nodeID=420&id={id}"
+# 2026-12-24 官網改版：ProductDetail.aspx?nodeID=420&id= → productContent.aspx?id=
+# （index.html 的 SUPPLEMENT_LINK_PREFIX 須同步）
+DETAIL_URL = "https://consumer.fda.gov.tw/GMP/productContent.aspx?id={id}"
 SOURCE = "衛生福利部食品藥物管理署 - 西藥、醫療器材、化粧品回收專區"
 
 DATA_PATH = os.path.join("data", "data.json")
@@ -93,7 +95,7 @@ def strip_tags(fragment):
 def extract_detail_ids(html):
     """從列表頁取出所有詳情頁 id（去重後由新到舊）。抓不到即代表版面已改。"""
     ids = {int(m.group(1)) for m in
-           re.finditer(r"ProductDetail\.aspx\?nodeID=420&(?:amp;)?id=(\d+)", html)}
+           re.finditer(r"productContent\.aspx\?id=(\d+)", html, re.I)}
     return sorted(ids, reverse=True)
 
 
@@ -102,11 +104,11 @@ def parse_detail(html):
     fields = {}
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
         cells = re.findall(r"<(t[dh])[^>]*>(.*?)</\1>", row, re.S)
-        if len(cells) < 2:
-            continue
-        label = strip_tags(cells[0][1])
-        if label in FIELD_MAP:
-            fields[FIELD_MAP[label]] = strip_tags(cells[1][1])
+        # 一列可能有多組「標籤＋值」（2026-12 改版後為兩組），逐對讀取
+        for (_, label_html), (_, value_html) in zip(cells[::2], cells[1::2]):
+            label = strip_tags(label_html)
+            if label in FIELD_MAP:
+                fields[FIELD_MAP[label]] = strip_tags(value_html)
     if any(not fields.get(k) for k in CORE_FIELDS):
         return None
     # 補齊 schema 其餘欄位，讓補抓記錄與 opendata 記錄同形
