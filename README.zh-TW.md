@@ -79,7 +79,10 @@
    $repo = 'C:\path\to\TFDA-drug-recall-dashboard'
    $a = New-ScheduledTaskAction -Execute "$repo\.venv\Scripts\pythonw.exe" `
           -Argument 'update_supplement.py' -WorkingDirectory $repo
-   $t = New-ScheduledTaskTrigger -Daily -At 09:00
+   $daily = New-ScheduledTaskTrigger -Daily -At 09:00
+   $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+   $logon.Delay = 'PT5M'   # 登入後補跑：只靠 StartWhenAvailable 曾漏跑
+   $t = @($daily, $logon)
    $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
           -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
           -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `

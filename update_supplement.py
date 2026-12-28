@@ -25,7 +25,10 @@
     $repo = 'C:\\Users\\liang\\projects\\TFDA-drug-recall-dashboard'
     $a = New-ScheduledTaskAction -Execute "$repo\\.venv\\Scripts\\pythonw.exe" `
            -Argument 'update_supplement.py' -WorkingDirectory $repo
-    $t = New-ScheduledTaskTrigger -Daily -At 09:00
+    $daily = New-ScheduledTaskTrigger -Daily -At 09:00
+    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\\$env:USERNAME"
+    $logon.Delay = 'PT5M'
+    $t = @($daily, $logon)
     $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
            -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
            -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
@@ -35,12 +38,16 @@
 每個參數都是修掉一個實際會咬人的預設值，別省：
 - `-StartWhenAvailable`：關機錯過的排程在下次開機補跑。這台不是全天開，少了它
   會靜默漏跑——而漏跑正是前端「補抓資料已 N 天未更新」紅色警示要抓的情況。
+- `-AtLogOn` ＋延遲 5 分鐘：`-StartWhenAvailable` 不可靠——2026-12-25 與 12-28
+  兩次登入後都沒補跑，資料停更 4 天。延遲是等網路就緒；短缺看板的
+  `TFDA-shortage-supplement` 登入後延遲 10 分鐘，兩支要錯開。
 - `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries`：**預設是筆電沒插電就
   整天不跑、跑到一半拔電源就中斷**。這是最容易漏看的一個。
 - `-ExecutionTimeLimit 10 分鐘`：預設 72 小時，16 秒的工作卡住不該拖三天。
 
 註冊後務必核對，別信預設：
     (Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Settings
+    (Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Triggers    # 應有每日＋登入兩個
 
 注意排程「執行成功」不等於「資料有更新」——git push 失敗時本檔 exit 1，但那只
 寫進 log。真正的護欄是前端那個「已 N 天未更新」的紅色橫幅，它看的是結果。
