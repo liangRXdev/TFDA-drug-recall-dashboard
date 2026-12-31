@@ -78,11 +78,16 @@ so this step **must run on a machine on a Taiwanese network**.
    ```powershell
    $repo = 'C:\path\to\TFDA-drug-recall-dashboard'
    $a = New-ScheduledTaskAction -Execute "$repo\.venv\Scripts\pythonw.exe" `
-          -Argument 'update_supplement.py' -WorkingDirectory $repo
+          -Argument 'update_supplement.py --once-per-day' -WorkingDirectory $repo
    $daily = New-ScheduledTaskTrigger -Daily -At 09:00
    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
    $logon.Delay = 'PT5M'   # catch-up: StartWhenAvailable alone has missed runs
-   $t = @($daily, $logon)
+   # resume from sleep fires unlock, not logon
+   $unlock = New-CimInstance -ClientOnly -CimClass (Get-CimClass `
+          -Namespace ROOT\Microsoft\Windows\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger) `
+          -Property @{ StateChange = [uint32]8; Enabled = $true; Delay = 'PT5M'
+                       UserId = "$env:USERDOMAIN\$env:USERNAME" }   # 8 = TASK_SESSION_UNLOCK
+   $t = @($daily, $logon, $unlock)
    $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
           -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
           -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
@@ -91,7 +96,8 @@ so this step **must run on a machine on a Taiwanese network**.
    ```
 
    The venv's `pythonw.exe` is used instead of `uv run` to avoid a console window flashing up every day
-   (`pythonw.exe` is a GUI-subsystem binary with no console). `-AllowStartIfOnBatteries`
+   (`pythonw.exe` is a GUI-subsystem binary with no console). `--once-per-day` skips the run if one already
+   succeeded today; the unlock trigger fires on every unlock, so keep the two together. `-AllowStartIfOnBatteries`
    and the other flags each counter a default that bites; the reasons are in the
    `update_supplement.py` docstring. After registering, verify each setting with
    `(Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Settings`.

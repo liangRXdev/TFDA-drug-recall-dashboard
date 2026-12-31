@@ -11,6 +11,8 @@
      supplement.json（勿以空檔覆寫——空 records 會被前端讀成「已無缺口」）。
   3. supplement.json 有變動才 commit + push。
   4. 全程寫入 update_supplement.log，排程沒跑或跑掛了可事後追。
+  5. 帶 `--once-per-day`（排程用）時，今天已成功過就直接結束；成功日期記在
+     update_supplement.last_success。失敗不記，下次觸發會再試。
 
 手動執行（會顯示輸出）：
     uv run --with requests python update_supplement.py
@@ -24,11 +26,15 @@
 註冊每日排程（PowerShell 開一次即可，路徑依實際 repo 位置調整）：
     $repo = 'C:\\Users\\liang\\projects\\TFDA-drug-recall-dashboard'
     $a = New-ScheduledTaskAction -Execute "$repo\\.venv\\Scripts\\pythonw.exe" `
-           -Argument 'update_supplement.py' -WorkingDirectory $repo
+           -Argument 'update_supplement.py --once-per-day' -WorkingDirectory $repo
     $daily = New-ScheduledTaskTrigger -Daily -At 09:00
     $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\\$env:USERNAME"
     $logon.Delay = 'PT5M'
-    $t = @($daily, $logon)
+    $unlock = New-CimInstance -ClientOnly -CimClass (Get-CimClass `
+           -Namespace ROOT\\Microsoft\\Windows\\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger) `
+           -Property @{ StateChange = [uint32]8; Enabled = $true; Delay = 'PT5M'
+                        UserId = "$env:USERDOMAIN\\$env:USERNAME" }   # 8 = TASK_SESSION_UNLOCK
+    $t = @($daily, $logon, $unlock)
     $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
            -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
            -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
@@ -41,13 +47,16 @@
 - `-AtLogOn` ＋延遲 5 分鐘：`-StartWhenAvailable` 不可靠——2026-12-25 與 12-28
   兩次登入後都沒補跑，資料停更 4 天。延遲是等網路就緒；短缺看板的
   `TFDA-shortage-supplement` 登入後延遲 10 分鐘，兩支要錯開。
+- 解鎖觸發＋延遲 5 分鐘：從睡眠恢復只有解鎖、沒有登入事件，登入觸發不會動
+  （2026-12-31：09:16 恢復，每日觸發已錯過，13 分鐘後仍未補跑）。每次解鎖都會
+  觸發，所以 `--once-per-day` 必須一起帶，否則會整天重抓。
 - `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries`：**預設是筆電沒插電就
   整天不跑、跑到一半拔電源就中斷**。這是最容易漏看的一個。
 - `-ExecutionTimeLimit 10 分鐘`：預設 72 小時，16 秒的工作卡住不該拖三天。
 
 註冊後務必核對，別信預設：
     (Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Settings
-    (Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Triggers    # 應有每日＋登入兩個
+    (Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Triggers    # 應有每日＋登入＋解鎖三個
 
 注意排程「執行成功」不等於「資料有更新」——git push 失敗時本檔 exit 1，但那只
 寫進 log。真正的護欄是前端那個「已 N 天未更新」的紅色橫幅，它看的是結果。
@@ -59,7 +68,9 @@ from datetime import datetime
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 LOG_PATH = os.path.join(REPO, "update_supplement.log")
+STAMP_PATH = os.path.join(REPO, "update_supplement.last_success")
 SUPPLEMENT_REL = "data/supplement.json"
+ONCE_PER_DAY = "--once-per-day"
 
 
 def log(msg):
@@ -132,5 +143,33 @@ def main():
     return 0
 
 
+def succeeded_today(today):
+    """今天是否已有一次成功。標記不存在或讀不到一律當作沒有：寧可多跑，不可漏跑。"""
+    try:
+        with open(STAMP_PATH, encoding="utf-8") as f:
+            return f.read().strip() == today
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def cli(argv, job=None, logger=log, today=None):
+    """排程帶 --once-per-day：今天成功過就跳過。手動執行不帶旗標，一律會跑。
+
+    只有 exit 0 才寫標記；失敗不寫，下次觸發會再試。
+    """
+    today = today or f"{datetime.now():%Y-%m-%d}"
+    if ONCE_PER_DAY in argv and succeeded_today(today):
+        logger("今天已成功執行過，跳過。")
+        return 0
+    code = (job or main)()
+    if code == 0:
+        try:
+            with open(STAMP_PATH, "w", encoding="utf-8") as f:
+                f.write(today)
+        except OSError as e:
+            logger(f"WARN: 無法寫入成功標記，今天的下次觸發會重跑：{e}")
+    return code
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli(sys.argv[1:]))

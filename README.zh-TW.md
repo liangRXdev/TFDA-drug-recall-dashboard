@@ -78,11 +78,16 @@
    ```powershell
    $repo = 'C:\path\to\TFDA-drug-recall-dashboard'
    $a = New-ScheduledTaskAction -Execute "$repo\.venv\Scripts\pythonw.exe" `
-          -Argument 'update_supplement.py' -WorkingDirectory $repo
+          -Argument 'update_supplement.py --once-per-day' -WorkingDirectory $repo
    $daily = New-ScheduledTaskTrigger -Daily -At 09:00
    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
    $logon.Delay = 'PT5M'   # 登入後補跑：只靠 StartWhenAvailable 曾漏跑
-   $t = @($daily, $logon)
+   # 從睡眠恢復只有解鎖、沒有登入事件
+   $unlock = New-CimInstance -ClientOnly -CimClass (Get-CimClass `
+          -Namespace ROOT\Microsoft\Windows\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger) `
+          -Property @{ StateChange = [uint32]8; Enabled = $true; Delay = 'PT5M'
+                       UserId = "$env:USERDOMAIN\$env:USERNAME" }   # 8 = TASK_SESSION_UNLOCK
+   $t = @($daily, $logon, $unlock)
    $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable `
           -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
           -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
@@ -91,7 +96,8 @@
    ```
 
    用 venv 的 `pythonw.exe` 而非 `uv run`，是為了避免每天閃出主控台視窗
-   （`pythonw.exe` 屬 GUI 子系統，不配主控台）。`-AllowStartIfOnBatteries`
+   （`pythonw.exe` 屬 GUI 子系統，不配主控台）。`--once-per-day` 會在今天已成功過時
+   直接跳過；解鎖觸發每次解鎖都會動，兩者必須一起用。`-AllowStartIfOnBatteries`
    等參數各自對應一個會咬人的預設值，理由見 `update_supplement.py` 的
    docstring；註冊後請以
    `(Get-ScheduledTask -TaskName 'TFDA-recall-supplement').Settings` 逐項核對。

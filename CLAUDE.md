@@ -76,7 +76,7 @@ proxy——除非哪天封鎖政策變了。
 「離線不可回空陣列」是同一條病安理由。
 
 **排程**：`update_supplement.py`（先 `git pull --rebase`，因為 Actions 每天會自動
-commit `data.json`）。Windows 工作排程器每日 09:00 及登入後 5 分鐘呼叫，註冊指令與各參數理由寫在該檔
+commit `data.json`）。Windows 工作排程器每日 09:00、登入後 5 分鐘及解鎖後 5 分鐘呼叫（帶 `--once-per-day`，今天成功過就跳過），註冊指令與各參數理由寫在該檔
 docstring。機器沒開就會漏跑，這正是前端「補抓資料已 N 天未更新」紅色警示要抓的情境。
 
 排程執行檔是 **venv 的 `pythonw.exe`，不是 `uv run`**——後者是主控台程式，會每天
