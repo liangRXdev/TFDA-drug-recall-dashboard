@@ -65,6 +65,9 @@ so this step **must run on a machine on a Taiwanese network**.
    ```powershell
    uv venv
    uv pip install requests==2.32.3   # same version as the CI scraper
+   # uv's pythonw.exe is a console program; replace it with the standard library's GUI launcher
+   $base = & .venv\Scripts\python.exe -c "import sys; print(sys.base_prefix)"
+   Copy-Item "$base\Lib\venv\scripts\nt\pythonw.exe" .venv\Scripts\pythonw.exe -Force
    ```
 
 2. **Run once manually to confirm it can fetch**:
@@ -96,7 +99,8 @@ so this step **must run on a machine on a Taiwanese network**.
    ```
 
    The venv's `pythonw.exe` is used instead of `uv run` to avoid a console window flashing up every day
-   (`pythonw.exe` is a GUI-subsystem binary with no console). `--once-per-day` skips the run if one already
+   (step 1 must have replaced `pythonw.exe`: the one `uv venv` creates, as of uv 0.11.8, is a console
+   program and still flashes; redo the replacement whenever the venv is rebuilt). `--once-per-day` skips the run if one already
    succeeded today; the unlock trigger fires on every unlock, so keep the two together. `-AllowStartIfOnBatteries`
    and the other flags each counter a default that bites; the reasons are in the
    `update_supplement.py` docstring. After registering, verify each setting with

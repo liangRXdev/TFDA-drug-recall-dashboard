@@ -65,6 +65,9 @@
    ```powershell
    uv venv
    uv pip install requests==2.32.3   # 版本與 CI 的 scraper 一致
+   # uv 產生的 pythonw.exe 是主控台程式，換成標準庫的 GUI launcher
+   $base = & .venv\Scripts\python.exe -c "import sys; print(sys.base_prefix)"
+   Copy-Item "$base\Lib\venv\scripts\nt\pythonw.exe" .venv\Scripts\pythonw.exe -Force
    ```
 
 2. **手動跑一次確認可抓取**：
@@ -96,7 +99,8 @@
    ```
 
    用 venv 的 `pythonw.exe` 而非 `uv run`，是為了避免每天閃出主控台視窗
-   （`pythonw.exe` 屬 GUI 子系統，不配主控台）。`--once-per-day` 會在今天已成功過時
+   （前提是步驟 1 已換過 `pythonw.exe`：`uv venv` 產生的那個（uv 0.11.8 實測）是主控台
+   程式，照樣會閃；重建 venv 後要重換）。`--once-per-day` 會在今天已成功過時
    直接跳過；解鎖觸發每次解鎖都會動，兩者必須一起用。`-AllowStartIfOnBatteries`
    等參數各自對應一個會咬人的預設值，理由見 `update_supplement.py` 的
    docstring；註冊後請以

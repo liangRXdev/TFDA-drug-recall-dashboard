@@ -83,6 +83,10 @@ docstring。機器沒開就會漏跑，這正是前端「補抓資料已 N 天�
 閃一個黑視窗。相應地 `run()` 必須帶 `CREATE_NO_WINDOW`：父行程沒有主控台時，
 Windows 會**替每個 git 子行程另開一個視窗**，等於閃窗沒消掉還變多個。
 
+**`uv venv` 產生的 `pythonw.exe` 是主控台程式**（uv 0.11.8 實測：與 `python.exe` 同一個檔，
+PE subsystem=3），照樣閃窗。重建 venv 後要換成標準庫的 GUI launcher，指令見
+`update_supplement.py` docstring。
+
 工作排程器的預設值會咬人，註冊後務必核對 `.Settings`：`DisallowStartIfOnBatteries`
 與 `StopIfGoingOnBatteries` **預設皆為 True**（筆電沒插電就整天不跑），
 `ExecutionTimeLimit` 預設 72 小時。

@@ -18,10 +18,13 @@
     uv run --with requests python update_supplement.py
 
 **排程一律用 venv 的 `pythonw.exe`**，不要用 `uv run`：後者是主控台程式，工作
-排程器在互動登入下執行會每天閃一個黑視窗約 16 秒。`pythonw.exe` 屬 GUI 子系統，
-不配主控台。建立 venv（只需一次）：
+排程器在互動登入下執行會每天閃一個黑視窗約 16 秒。但 `uv venv` 產生的
+`pythonw.exe` 其實也是主控台程式（uv 0.11.8 實測：與 python.exe 同一個檔），
+必須換成標準庫的 GUI launcher 才不閃。建立 venv（只需一次；重建後要重換）：
     uv venv
     uv pip install requests==2.32.3      # 版本與 CI 的 scraper 一致
+    $base = & .venv\\Scripts\\python.exe -c "import sys; print(sys.base_prefix)"
+    Copy-Item "$base\\Lib\\venv\\scripts\\nt\\pythonw.exe" .venv\\Scripts\\pythonw.exe -Force
 
 註冊每日排程（PowerShell 開一次即可，路徑依實際 repo 位置調整）：
     $repo = 'C:\\Users\\liang\\projects\\TFDA-drug-recall-dashboard'
